@@ -60,7 +60,7 @@ jobs:
               m=Meta();m.feed(z[0].decode('utf-8','replace'))
               return [urljoin(page,img) for img in m.images if img]
           covers=[
-           {'dest':'assets/cover-aquinas.png','isbn':'9783487167039','page':'https://www.nomos-shop.de/en/p/aquinas-on-change-and-time-gr-978-3-487-16703-9','pdf':'https://nomos-apim.azure-api.net/shopintegration/attachment/cover_pdf/978-3-487-16703-9.pdf'},
+           {'dest':'assets/cover-aquinas.jpg','isbn':'9783487167039','page':'https://www.nomos-shop.de/en/p/aquinas-on-change-and-time-gr-978-3-487-16703-9','pdf':'https://nomos-apim.azure-api.net/shopintegration/attachment/cover_pdf/978-3-487-16703-9.pdf'},
            {'dest':'assets/cover-brepols.jpg','isbn':'9782503598956','page':'https://www.brepols.net/products/IS-9782503598956-1'},
            {'dest':'assets/cover-sillogistica.jpg','isbn':'9783487146140','page':''}
           ]
@@ -90,5 +90,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/cover-aquinas.png assets/cover-brepols.jpg assets/cover-sillogistica.jpg 2>/dev/null || true
+          git add assets/cover-aquinas.jpg assets/cover-brepols.jpg assets/cover-sillogistica.jpg 2>/dev/null || true
           if ! git diff --cached --quiet; then git commit -m "Import real book jacket images"; git push; fi

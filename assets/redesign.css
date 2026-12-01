@@ -96,3 +96,10 @@ body.site-redesign .research-section h2{font-size:clamp(36px,4vw,50px)}
 body.site-redesign .city-banner{display:none}
 body.site-redesign .pagehead.editorial-pagehead{width:100%;max-width:1220px;margin:0 auto}
 body.site-redesign .book-cover{background:#e8e4da}
+
+/* Academic portrait, 2024: full-width editorial photograph below CV header */
+body.site-redesign .academic-portrait-section{padding-top:46px;padding-bottom:10px}
+body.site-redesign .academic-portrait{position:relative;margin:0 auto;width:min(100%,1080px);background:#241c1b;box-shadow:0 20px 65px rgba(30,40,38,.14)}
+body.site-redesign .academic-portrait img{display:block;width:100%;height:auto;max-height:520px;object-fit:cover;object-position:center 42%}
+body.site-redesign .academic-portrait figcaption{position:absolute;bottom:0;right:0;font:11px/1.5 'DM Sans',sans-serif;letter-spacing:.04em;background:rgba(248,246,241,.94);color:#354447;padding:8px 14px}
+@media(max-width:640px){body.site-redesign .academic-portrait-section{padding-top:26px}body.site-redesign .academic-portrait img{max-height:400px}body.site-redesign .academic-portrait figcaption{font-size:10px}}

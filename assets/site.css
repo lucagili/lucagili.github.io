@@ -43,3 +43,5 @@
 .book-cover-fallback small{font:11px 'DM Sans',sans-serif;display:block;margin-bottom:14px;letter-spacing:.16em}
 @media(max-width:1020px){.places-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.team-grid{grid-template-columns:1fr}}
 @media(max-width:640px){.places-grid{grid-template-columns:1fr 1fr;gap:9px}.place-photo{height:115px}.place figcaption{padding:12px}.place-name{font-size:21px}.city-banner{height:215px}.team-section{padding:40px 18px 55px}.team-member{grid-template-columns:92px 1fr;gap:14px}.team-photo{width:92px;height:118px}.team-info h3{font-size:23px}.book-cover-layout{grid-template-columns:108px 1fr;gap:16px}.book-cover{width:108px;height:160px}.book-cover-fallback{font-size:12px}.book h2{font-size:25px}}
+
+@media (min-width:721px) and (max-width:1120px){.topinner{min-height:77px}.menubutton{display:block;cursor:pointer}.nav{display:none;position:absolute;top:77px;left:0;right:0;background:var(--paper);padding:22px 28px 28px;box-shadow:0 12px 25px #00000018;flex-direction:column;align-items:flex-start}.nav.open{display:flex}}

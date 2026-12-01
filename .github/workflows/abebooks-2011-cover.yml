@@ -1,0 +1,81 @@
+name: Extract 2011 Olms book jacket from AbeBooks
+on:
+  push:
+    paths:
+      - '.github/workflows/abebooks-2011-cover.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --break-system-packages Pillow
+      - name: Fetch and identify the cover
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import io,re,json
+          from urllib.request import Request,urlopen
+          from urllib.parse import urljoin
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from PIL import Image,ImageOps,ImageStat
+          page='https://www.abebooks.it/9783487146140/sillogistica-Alessandro-Afrodisia-categorica-modale-3487146142/plp'
+          sources=[page,
+            'https://www.abebooks.com/9783487146140/sillogistica-Alessandro-Afrodisia-categorica-modale-3487146142/plp']
+          def get(url):
+              try:
+                  req=Request(url,headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36','Accept':'text/html,image/avif,image/webp,image/*,*/*','Accept-Language':'it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7'})
+                  with urlopen(req,timeout=22) as r:
+                      return r.read(6_000_000),r.headers.get('Content-Type',''),r.geturl()
+              except Exception as e:
+                  print('ERR',url,repr(e)[:200]);return None
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.candidates=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='meta' and a.get('property','').lower() in ('og:image','twitter:image'):
+                      self.candidates.append((a.get('content',''),'og'))
+                  if tag=='img':
+                      alt=a.get('alt','').lower()
+                      if any(x in alt for x in ('sillogistica di alessandro','book cover','front cover','copertina')):
+                          self.candidates.append((a.get('src') or a.get('data-src') or '',alt[:80]))
+          candidates=[]
+          for source in sources:
+              result=get(source)
+              if result:
+                  doc=result[0].decode('utf-8','replace')
+                  p=P();p.feed(doc)
+                  candidates.extend((urljoin(result[2],u),where) for u,where in p.candidates if u)
+                  for match in re.findall(r'https?[^"\\ ]+?\\.(?:jpg|jpeg|png|webp)(?:\\?[^" ]*)?',doc,re.I):
+                      if '9783487146140' in match or '3487146142' in match:candidates.append((match.replace('\\/','/'),'isbn'))
+          candidates.extend((u,'isbn-endpoint') for u in [
+            'https://pictures.abebooks.com/isbn/9783487146140-us.jpg',
+            'https://pictures.abebooks.com/isbn/9783487146140-us-300.jpg',
+            'https://pictures.abebooks.com/isbn/9783487146140-us-500.jpg',
+          ])
+          print('IMAGE CANDIDATES',len(candidates),repr(candidates[:20])[:3000])
+          Path('assets').mkdir(exist_ok=True)
+          for idx,(url,source) in enumerate(dict.fromkeys(candidates)):
+              resp=get(url)
+              if not resp:continue
+              try:
+                  im=Image.open(io.BytesIO(resp[0]));im.load()
+                  if im.width<145 or im.height<180 or im.height<im.width:continue
+                  if max(ImageStat.Stat(im.convert('RGB')).stddev)<8:continue
+                  im=ImageOps.exif_transpose(im).convert('RGB');im.thumbnail((660,900))
+                  target='assets/_abebooks_2011_candidate.jpg'
+                  im.save(target,'JPEG',quality=84,optimize=True)
+                  print('CANDIDATE STORED',source,url,im.size)
+                  Path('assets/_abebooks_2011_source.txt').write_text(url+'\n')
+                  break
+              except Exception as e: print('Image rejected',repr(e)[:100])
+          PY
+      - name: Commit candidate for visual validation
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/_abebooks_2011_candidate.jpg assets/_abebooks_2011_source.txt 2>/dev/null || true
+          if ! git diff --cached --quiet; then git commit -m "Review 2011 Olms jacket image from AbeBooks"; git push; fi

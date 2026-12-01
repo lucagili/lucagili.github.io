@@ -1,0 +1,71 @@
+name: Retrieve WorldCat cover image for 2011 Olms monograph
+on:
+  push:
+    paths:
+      - '.github/workflows/recover-sillogistica-cover.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --break-system-packages Pillow
+      - name: Find title-matching WorldCat cover
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import io,re
+          from urllib.request import Request,urlopen
+          from urllib.parse import urljoin
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from PIL import Image,ImageOps
+          page='https://search.worldcat.org/title/740549218'
+          def get(url):
+              try:
+                  with urlopen(Request(url,headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/122.0 Safari/537.36','Accept':'text/html,image/avif,image/webp,image/*,*/*'}),timeout=23) as r:
+                      return r.read(8_000_000),r.headers.get('Content-Type','')
+              except Exception as e:
+                  print('ERR',url,str(e)[:150]);return None
+          class Parser(HTMLParser):
+              def __init__(self):super().__init__();self.urls=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='img':
+                      alt=a.get('alt','').lower()
+                      if 'front cover' in alt or 'sillogistica' in alt:
+                          for key in ('src','data-src','srcset'):
+                              u=a.get(key,'')
+                              if u:self.urls.append((urljoin(page,u.split(' ')[0]),'front cover alt'))
+                  if tag=='meta' and a.get('property','').lower()=='og:image':
+                      u=a.get('content','')
+                      if u:self.urls.append((urljoin(page,u),'metadata'))
+          r=get(page)
+          if r:
+              p=Parser();p.feed(r[0].decode('utf-8','replace'))
+              print('CANDIDATES',p.urls[:15])
+              for url,label in p.urls:
+                  a=get(url)
+                  if not a:continue
+                  try:
+                      im=Image.open(io.BytesIO(a[0]));im.load()
+                      if im.width<145 or im.height<170 or im.height<im.width:continue
+                      # Reject generic page branding and placeholders; only images associated with book front-cover alt.
+                      if label!='front cover alt':continue
+                      im=im.convert('RGB');im.thumbnail((600,850))
+                      Path('assets').mkdir(exist_ok=True)
+                      im.save('assets/_sillogistica_candidate.jpg',quality=84,optimize=True)
+                      print('COVER CANDIDATE',url,im.size)
+                      break
+                  except Exception as e:print('invalid',str(e)[:100])
+          PY
+      - name: Commit only matching artwork
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if test -f assets/_sillogistica_candidate.jpg; then
+            git add assets/_sillogistica_candidate.jpg
+            if ! git diff --cached --quiet; then git commit -m "Review 2011 book jacket from WorldCat"; git push; fi
+          fi

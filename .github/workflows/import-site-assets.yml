@@ -1,0 +1,83 @@
+name: Import portrait and CV from the existing public site
+on:
+  push:
+    paths:
+      - '.github/workflows/import-site-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch public portrait and CV
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from urllib.request import Request, urlopen
+          from urllib.parse import urljoin, urlsplit
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import re
+          root = "https://luca-gili-philosophy.workspace-871918.chatgpt.site/"
+          def fetch(url):
+              if not url.startswith('https://'): return None
+              try:
+                  req = Request(url, headers={'User-Agent':'Mozilla/5.0 (compatible; academic-site-migration/1.0)'})
+                  with urlopen(req, timeout=18) as response:
+                      data = response.read(8_000_000)
+                      return data, response.headers.get('Content-Type','')
+              except Exception as e:
+                  print('Unavailable:', url, str(e)[:150])
+                  return None
+          class Links(HTMLParser):
+              def __init__(self): super().__init__(); self.ims=[]; self.pdfs=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='img': self.ims.append((a.get('alt',''),a.get('src','')))
+                  if tag=='a' and '.pdf' in a.get('href','').lower(): self.pdfs.append(a['href'])
+          pages=[]
+          for path in ('', 'cv', 'cv.html', 'about'):
+              q=fetch(urljoin(root,path))
+              if q:
+                  parser=Links()
+                  parser.feed(q[0].decode('utf8','replace'))
+                  pages.append(parser)
+          Path('assets').mkdir(exist_ok=True)
+          pdf_candidates=[]
+          for page in pages: pdf_candidates.extend(page.pdfs)
+          pdf_candidates.extend(('assets/luca-gili-cv.pdf','luca-gili-cv.pdf'))
+          for path in dict.fromkeys(pdf_candidates):
+              url=urljoin(root,path)
+              q=fetch(url)
+              if q and q[0].startswith(b'%PDF') and len(q[0])>4000:
+                  Path('assets/luca-gili-cv.pdf').write_bytes(q[0])
+                  print('CV fetched:',len(q[0]),'bytes')
+                  break
+          images=[]
+          for page in pages: images.extend(page.ims)
+          images.sort(key=lambda t: 0 if ('gili' in t[0].lower() or 'portrait' in t[0].lower()) else 1)
+          images.extend((('',s) for s in ('assets/luca-gili-portrait.jpg','assets/luca-gili.jpg','assets/portrait.jpg')))
+          for alt,src in images:
+              if not src or src.startswith('data:'):continue
+              url=urljoin(root,src)
+              q=fetch(url)
+              if not q: continue
+              data=q[0]; ct=q[1].lower()
+              good=data.startswith((b'\xff\xd8\xff',b'\x89PNG\r\n\x1a\n',b'RIFF'))
+              if good and len(data)>1000 and (('gili' in alt.lower()) or ('portrait' in alt.lower()) or ('gili' in src.lower())):
+                  Path('assets/luca-gili-portrait.jpg').write_bytes(data)
+                  print('Portrait fetched:',len(data),'bytes')
+                  break
+          missing=[s for s in ['assets/luca-gili-cv.pdf','assets/luca-gili-portrait.jpg'] if not Path(s).exists()]
+          if missing:
+              print('Some files unavailable from public site:',missing)
+          PY
+      - name: Commit recovered files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/luca-gili-cv.pdf assets/luca-gili-portrait.jpg 2>/dev/null || true
+          if ! git diff --cached --quiet; then git commit -m "Import academic CV and portrait"; git push; fi

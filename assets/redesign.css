@@ -103,3 +103,11 @@ body.site-redesign .academic-portrait{position:relative;margin:0 auto;width:min(
 body.site-redesign .academic-portrait img{display:block;width:100%;height:auto;max-height:520px;object-fit:cover;object-position:center 42%}
 body.site-redesign .academic-portrait figcaption{position:absolute;bottom:0;right:0;font:11px/1.5 'DM Sans',sans-serif;letter-spacing:.04em;background:rgba(248,246,241,.94);color:#354447;padding:8px 14px}
 @media(max-width:640px){body.site-redesign .academic-portrait-section{padding-top:26px}body.site-redesign .academic-portrait img{max-height:400px}body.site-redesign .academic-portrait figcaption{font-size:10px}}
+
+/* Editorial typographic jacket for the 2011 Olms book (not a scan of the original cover). */
+body.site-redesign .book:nth-child(3) .book-cover{background:linear-gradient(155deg,#233d44 0%,#304b50 58%,#152e34 100%);border:1px solid #53656a;box-shadow:4px 8px 24px rgba(11,31,34,.18);position:relative}
+body.site-redesign .book:nth-child(3) .book-cover:before{content:'';position:absolute;inset:10px;border:1px solid rgba(226,214,178,.45)}
+body.site-redesign .book:nth-child(3) .book-cover-fallback{color:#f5eee0;position:relative;z-index:1;line-height:1.55}
+body.site-redesign .book:nth-child(3) .book-cover-fallback small{color:#d8bf8c}
+body.site-redesign .book:nth-child(3) .book-cover-fallback i{font-size:17px}
+@media(max-width:640px){body.site-redesign .book:nth-child(3) .book-cover-fallback i{font-size:12px}}
